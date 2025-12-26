@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>上上签</title>
+
+<style>
+:root{
+  --acidGreen:#7CFF00;
+  --posterRed:#ff2a00;
+  --posterYellow:#ffd200;
+  --bucketPng:url("bucket.png");
+  --lotPng:url("lot.png");
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:#000;
+  color:#fff;
+  font-family:"PingFang SC","Heiti SC","Noto Sans SC",system-ui;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+}
+
+.poster{
+  width:min(980px,92vw);
+  height:min(680px,86vh);
+  position:relative;
+  padding:22px;
+}
+
+.title{
+  position:absolute;
+  top:18px;left:24px;
+  font-weight:900;
+  font-size:clamp(56px,8vw,112px);
+  color:var(--posterRed);
+  text-shadow:-3px 0 var(--posterYellow),
+               3px 0 var(--posterYellow),
+               0 -3px var(--posterYellow),
+               0  3px var(--posterYellow);
+}
+
+.scene{
+  position:absolute;
+  left:50%;top:54%;
+  transform:translate(-50%,-50%);
+  width:520px;height:520px;
+  display:grid;
+  place-items:end center;
+}
+
+/* ================= BUCKET ================= */
+
+.bucketWrap{
+  --rimY:86px;
+  position:absolute;
+  bottom:56px;
+  width:260px;
+  height:340px;
+
+  /* ✅ added: makes the tilt feel physical */
+  transform-origin:50% 92%;
+}
+
+.lotsLayer{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:2;
+}
+
+.bucketOccluder{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  top:calc(var(--rimY) + 6px);
+  width:236px;
+  height:calc(100% - (var(--rimY) + 6px));
+  background:radial-gradient(circle at 50% 0%,
+    rgba(0,0,0,.55) 0%,
+    rgba(0,0,0,.35) 45%,
+    rgba(0,0,0,.15) 75%,
+    rgba(0,0,0,0) 100%);
+  filter:blur(2px);
+  z-index:4;
+  clip-path:polygon(18% 0%,82% 0%,100% 100%,0% 100%);
+}
+
+.bucketPng{
+  position:absolute;
+  left:50%;
+  bottom:0;
+  transform:translateX(-50%);
+  width:240px;
+  height:290px;
+  background:var(--bucketPng) center bottom/contain no-repeat;
+  z-index:6;
+}
+
+/* ================= LOTS ================= */
+
+.lot{
+  position:absolute;
+  left:50%;
+  bottom:0;
+  width:30px;
+  height:240px;
+  transform:translateX(-50%) translateY(var(--peekY)) rotate(var(--rot));
+  transform-origin:bottom center;
+  z-index:3;
+}
+
+.lot.winner{ width:34px;height:255px }
+
+.lot .img{
+  position:absolute;
+  inset:0;
+  background:var(--lotPng) center bottom/contain no-repeat;
+}
+
+.lot .reading{
+  position:absolute;
+  top:34px;left:50%;
+  transform:translateX(-50%);
+  writing-mode:vertical-rl;
+  font-weight:900;
+  font-size:12px;
+  color:var(--posterRed);
+  text-shadow:1px 1px 0 #000;
+}
+
+.lot .seal{display:none}
+
+.lot .num{
+  position:absolute;
+  bottom:12px;left:50%;
+  transform:translateX(-50%);
+  font-weight:900;
+  font-size:12px;
+  background:var(--acidGreen);
+  color:#000;
+  border:2px solid #000;
+  padding:2px 6px;
+  display:none;
+}
+.lot.winner .num{display:block}
+
+/* ================= ANIMATIONS ================= */
+
+.dipLot{animation:dip .26s forwards}
+
+/* ✅ pop speed is now controllable via --popDur */
+.popLot{ animation: popOut var(--popDur, 900ms) forwards; }
+
+@keyframes dip{
+  to{transform:translateX(-50%) translateY(var(--downY)) rotate(var(--rot))}
+}
+@keyframes popOut{
+  0%{transform:translateX(-50%) translateY(var(--downY)) rotate(var(--rot))}
+  55%{transform:translateX(-50%) translateY(var(--outY)) rotate(var(--rot))}
+  100%{transform:translateX(-50%) translateY(var(--outY)) rotate(var(--rot))}
+}
+
+/* ================= BUCKET MICRO REACTION (✅ added) ================= */
+/* Natural: a tiny weight-shift + settle. No big bounce, no obvious wobble. */
+.bucketReact{
+  animation:bucketReact 260ms cubic-bezier(.2,.9,.2,1);
+  will-change:transform;
+}
+
+@keyframes bucketReact{
+  0%   { transform:translateY(0) rotate(0deg); }
+  32%  { transform:translateY(2px) rotate(-1.05deg); }
+  68%  { transform:translateY(-0.6px) rotate(0.55deg); }
+  100% { transform:translateY(0) rotate(0deg); }
+}
+
+/* ================= SOFT YELLOW GLOW + STARS ================= */
+
+.lot.glow{
+  z-index:10;
+  position:relative;
+}
+
+.lot.glow::before{
+  content:"";
+  position:absolute;
+  left:50%;
+  bottom:44px;
+  transform:translateX(-50%);
+  width:150px;
+  height:260px;
+  border-radius:999px;
+  mix-blend-mode:screen;
+  background:
+    radial-gradient(circle at 50% 30%,
+      rgba(255,240,140,.55) 0%,
+      rgba(255,240,140,.22) 42%,
+      rgba(255,240,140,0) 76%),
+    radial-gradient(circle at 50% 85%,
+      rgba(255,240,140,.25) 0%,
+      rgba(255,240,140,0) 70%);
+  filter:blur(22px);
+  opacity:.6;
+  z-index:0;
+  animation:auraBreath 1400ms ease-in-out infinite;
+}
+
+@keyframes auraBreath{
+  0%,100%{opacity:.45}
+  50%{opacity:.75}
+}
+
+/* more tiny stars */
+.lot.glow::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:22px;
+  width:7px;
+  height:7px;
+  transform:translateX(-50%);
+  background:rgba(255,240,140,.95);
+  clip-path:polygon(
+    50% 0%, 62% 38%, 100% 50%, 62% 62%,
+    50% 100%, 38% 62%, 0% 50%, 38% 38%
+  );
+  z-index:1;
+  pointer-events:none;
+
+  box-shadow:
+    -22px 26px 0 rgba(255,240,140,.65),
+     20px 36px 0 rgba(255,240,140,.55),
+     -8px 46px 0 rgba(255,240,140,.45),
+      6px 18px 0 rgba(255,240,140,.35),
+     -16px 58px 0 rgba(255,240,140,.30),
+      14px 62px 0 rgba(255,240,140,.25);
+
+  filter:drop-shadow(0 0 6px rgba(255,240,140,.45));
+  animation:starFloat 1300ms ease-out infinite;
+}
+
+@keyframes starFloat{
+  0%{opacity:0;transform:translateX(-50%) translateY(8px) scale(.8)}
+  30%{opacity:1}
+  100%{opacity:0;transform:translateX(-50%) translateY(-24px) scale(1.1)}
+}
+
+/* ================= CONTROLS ================= */
+
+.controls{
+  position:absolute;
+  left:26px;bottom:26px;
+  display:flex;gap:12px;
+  align-items:center;
+}
+
+button{
+  background:var(--acidGreen);
+  border:3px solid #000;
+  padding:12px 14px;
+  font-weight:1000;
+  cursor:pointer;
+}
+
+.fortune{
+  background:rgba(255,255,255,.06);
+  padding:10px 12px;
+}
+
+/* hidden camera elements */
+#camVideo, #camCanvas{
+  position:absolute;
+  width:1px;height:1px;
+  opacity:0;
+  pointer-events:none;
+  left:-9999px;top:-9999px;
+}
+</style>
+</head>
+
+<body>
+<div class="poster">
+  <div class="title">上上签</div>
+
+  <div class="scene">
+    <div class="bucketWrap" id="bucketWrap">
+      <div class="lotsLayer" id="lotsLayer"></div>
+      <div class="bucketOccluder"></div>
+      <div class="bucketPng"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="drawBtn">抽一签</button>
+    <div class="fortune" id="fortuneText">按「抽一签」开始。（也可举手触发）</div>
+  </div>
+
+  <!-- hidden camera -->
+  <video id="camVideo" playsinline></video>
+  <canvas id="camCanvas"></canvas>
+</div>
+
+<!-- MediaPipe Hands (CDN) -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.min.js"></script>
+
+<script>
+/* ================= ORIGINAL LOGIC (unchanged behavior) ================= */
+const fortunes=[
+  "所愿皆成，万物可期。",
+  "运来福至，顺势而行。",
+  "心定则事成，慢慢也很快。",
+  "旧事翻篇，新局已开。",
+  "贵人将至，言语要轻。"
+];
+
+const lotReadings=[
+  "所愿皆成","四序更新","万事无忧","顺遂可期",
+  "抬头皆乐","福星高照","心想事成","吉庆有余"
+];
+
+const bucketWrap=document.getElementById("bucketWrap");
+const lotsLayer=document.getElementById("lotsLayer");
+const drawBtn=document.getElementById("drawBtn");
+const fortuneText=document.getElementById("fortuneText");
+
+const RIM=86;
+let lots=[],winner=null,lock=false;
+
+const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+
+/* ✅ added: subtle bucket reaction (hand trigger + stick pop) */
+function reactBucket(){
+  bucketWrap.classList.remove("bucketReact");
+  void bucketWrap.offsetWidth; // force reflow so it can retrigger
+  bucketWrap.classList.add("bucketReact");
+}
+
+function makeLot(x){
+  const el=document.createElement("div");
+  el.className="lot";
+  el.style.left=`calc(50% + ${x}px)`;
+  el.style.setProperty("--rot",rand(-5,5)+"deg");
+  el.innerHTML=`
+    <div class="img"></div>
+    <div class="reading">${lotReadings[rand(0,7)]}</div>
+    <div class="num"></div>
+  `;
+  lotsLayer.appendChild(el);
+  return el;
+}
+
+function layout(){
+  const h=bucketWrap.clientHeight;
+  const peek=RIM-h+240*(2/3);  // 1/3 peeking
+  const out =RIM-h+120;       // half pop
+  const down=peek+44;         // dip
+  lots.forEach(l=>{
+    l.style.setProperty("--peekY",peek+"px");
+    l.style.setProperty("--outY", out+"px");
+    l.style.setProperty("--downY",down+"px");
+  });
+}
+
+function init(){
+  lotsLayer.innerHTML="";
+  lots=[];
+  [-34,-26,-18,-10,10,18,26,34]
+    .sort(()=>Math.random()-0.5)
+    .forEach(x=>lots.push(makeLot(x)));
+  layout();
+}
+
+/* ✅ Hand-speed synced pop: we set this before applying .popLot */
+let wristSpeed = 0; // updated by camera (upward speed, smoothed)
+
+function drawOnce(){
+  if(lock) return;
+  lock=true;
+
+  /* ✅ added: bucket reacts when hand/button triggers draw */
+  reactBucket();
+
+  // reset to normal (8 peeking) + reshuffle each trigger
+  init();
+  fortuneText.textContent="按「抽一签」开始。（也可举手触发）";
+
+  // dip all
+  lots.forEach(l=>l.classList.add("dipLot"));
+
+  setTimeout(()=>{
+    // bring back all 8 so they stay visible
+    lots.forEach(el=>el.classList.remove("dipLot"));
+
+    // pick winner
+    winner=lots[rand(0,lots.length-1)];
+
+    // ✅ map hand speed -> pop duration (faster hand = faster pop)
+    // wristSpeed is roughly "normalized y units per second"
+    const dur = Math.max(420, Math.min(1400, 1200 - wristSpeed * 450));
+    winner.style.setProperty("--popDur", dur + "ms");
+
+    /* ✅ added: bucket reacts again when the winner pops out */
+    reactBucket();
+
+    // pop to half with glow + stars
+    winner.classList.add("winner","glow","popLot");
+
+    winner.querySelector(".num").textContent="#"+String(rand(1,99)).padStart(2,"0");
+    winner.querySelector(".num").style.display="block";
+
+    fortuneText.textContent=fortunes[rand(0,fortunes.length-1)];
+
+    lock=false;
+  },260);
+}
+
+drawBtn.onclick = drawOnce;
+
+init();
+window.onresize=layout;
+
+/* ================= CAMERA HAND-UP TRIGGER + SPEED TRACKING ================= */
+const videoEl = document.getElementById("camVideo");
+
+// Trigger when wrist goes ABOVE a threshold (hand raised)
+let lastTriggerTime = 0;
+const COOLDOWN_MS = 1800;
+let wasHandUp = false;
+
+// Tune if needed (smaller = higher in frame)
+const HAND_UP_Y_THRESHOLD = 0.46;
+
+// Speed tracking
+let lastWristY = null;
+let lastWristT = null;
+
+const hands = new Hands({
+  locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+});
+
+hands.setOptions({
+  maxNumHands: 1,
+  modelComplexity: 1,
+  minDetectionConfidence: 0.6,
+  minTrackingConfidence: 0.6
+});
+
+hands.onResults((results) => {
+  const now = Date.now();
+
+  const hasHand = results.multiHandLandmarks && results.multiHandLandmarks.length > 0;
+  if(!hasHand){
+    wasHandUp = false;
+    lastWristY = null;
+    lastWristT = null;
+    // slowly decay speed so it doesn't stay fast forever
+    wristSpeed *= 0.85;
+    return;
+  }
+
+  const lm = results.multiHandLandmarks[0];
+  const wrist = lm[0]; // landmark 0 = wrist
+
+  // ✅ update wristSpeed (upward speed)
+  const nowPerf = performance.now();
+  if(lastWristY !== null && lastWristT !== null){
+    const dt = (nowPerf - lastWristT) / 1000;
+    if(dt > 0){
+      const vy = (lastWristY - wrist.y) / dt; // + when moving UP
+      wristSpeed = wristSpeed * 0.7 + Math.max(0, vy) * 0.3; // smooth + ignore downward
+    }
+  }
+  lastWristY = wrist.y;
+  lastWristT = nowPerf;
+
+  const handIsUp = wrist.y < HAND_UP_Y_THRESHOLD;
+
+  // Trigger only on rising edge: not up -> up
+  if(handIsUp && !wasHandUp && (now - lastTriggerTime > COOLDOWN_MS)){
+    lastTriggerTime = now;
+    drawOnce();
+  }
+
+  wasHandUp = handIsUp;
+});
+
+async function startCamera(){
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: "user" },
+    audio: false
+  });
+  videoEl.srcObject = stream;
+  await videoEl.play();
+
+  const camera = new Camera(videoEl, {
+    onFrame: async () => {
+      await hands.send({ image: videoEl });
+    },
+    width: 640,
+    height: 480
+  });
+  camera.start();
+}
+
+if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+  startCamera().catch((e) => {
+    console.warn("Camera start failed:", e);
+    // Button still works if camera is blocked
+  });
+}
+</script>
+</body>
+</html>
+
